@@ -58,12 +58,12 @@
     "name": "Cassidy Williams",
     "site": "cassidoo.co",
     "url": "https://cassidoo.co/",
-    "blurb": "Developer advocacy at GitHub, plus a weekly newsletter with an interview question in it. A lot of the memes in my feed start here."
+    "blurb": "Developer advocacy, plus a weekly newsletter with an interview question in it."
   },
   {
     "name": "Georgia Dunn",
     "site": "Breaking Cat News",
-    "url": "https://www.breakingcatnews.com",
+    "url": "https://www.gocomics.com/breaking-cat-news",
     "blurb": "Her actual cats, reimagined as a news crew reporting on their own house. The strip is syndicated."
   },
   {
@@ -106,6 +106,6 @@
     "name": "Patrick McKenzie",
     "site": "Bits about Money",
     "url": "https://www.bitsaboutmoney.com/",
-    "blurb": "Monthly essays on how financial infrastructure works underneath the app: card networks, fraud, the plumbing nobody explains."
+    "blurb": "Essays on how financial infrastructure works underneath the app: card networks, fraud, the plumbing nobody explains."
   }
 ]

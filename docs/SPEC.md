@@ -157,11 +157,10 @@ Reliquarist (coming soon), Crazy Larry's Used Spaceships, freelance CTA.
 **Right column — GitHub repos, grouped:**
 
 - AI & Claude Code: claude-wrapper, claude-config, slack-mcp,
-  smartwatermelon-marketplace, nightowlstudiollc/networth-agent
+  smartwatermelon-marketplace
 - Fleet & CI Tooling: github-workflows, dev-env, homebrew-tap
 - macOS & Infrastructure: mac-dev-server-setup, mac-server-setup,
-  swift-progress-indicator, lock-sync, archive-resolver,
-  nightowlstudiollc/vpn-lan-bridge
+  lock-sync, archive-resolver, nightowlstudiollc/vpn-lan-bridge
 - Web & Sites: projectinsomnia, nightowlstudiollc/amelia-boone,
   nightowlstudiollc/tnjcleaning
 - Misc: dotfiles, spokane-snow
