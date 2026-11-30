@@ -2,7 +2,7 @@
 title: "Unlocking the Login Keychain Over SSH on a Headless Mac"
 date: 2026-04-24
 description: "macOS locks the login keychain when there's no GUI login, which quietly breaks Claude Code, git credential helpers, and anything that calls SecKeychainFindGenericPassword. The fix: 1Password on the client, ssh connection multiplexing, and `security -i` on the remote — no password in argv, on disk, or in env on either side."
-tags: ["pinned", "tech", "security", "macos", "ssh", "1password"]
+tags: ["tech", "security", "macos", "ssh", "1password"]
 ---
 
 Update, November 2026: the design below still works. The wrapper now reuses the ssh master instead of prompting on every connection. One caveat near the end also turned out to be wrong. The follow-up covers both: [Caching the SSH Connection Instead of the Keychain Password](/blog/caching-ssh-connection-not-keychain-password/).
