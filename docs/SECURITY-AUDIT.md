@@ -4,12 +4,14 @@ Tracking the `npm audit` state and the reasoning behind what is fixed versus
 accepted. Issue #123 asked for the residual risk to be a documented conclusion
 rather than an assumption, so this file records that.
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-12-05
 
 ## Current state
 
 `npm audit` reports **0 vulnerabilities**, and the accepted baseline is
-empty again (`none`). Two roots that appeared by 2026-11-16
+empty again (`none`). Five roots that appeared by 2026-12-05
+(`cross-spawn`, `glob`, `minimatch`, `node-forge`, `tar`) are fixed, not
+accepted; see "Re-triaged 2026-12-05" below. Two roots that appeared by 2026-11-16
 (`fast-xml-parser`, `node-forge`) are fixed, not accepted, and `deepmerge`,
 accepted from 2026-10-29, is gone; see "Re-triaged 2026-11-16" below. Two
 roots that appeared on 2026-10-31 (`minimatch`, `glob`) are fixed, not
@@ -209,6 +211,30 @@ Not in deployed code: after `npm run build`, no file in `dist/` or
 Verified: `scripts/check-audit-baseline.sh` → passed, `npm audit` → 5 low
 (the accepted set), `npm run check` → 0 errors, `npm run build` → succeeds,
 `grep -rlw deepmerge dist .netlify` → no files.
+
+## Re-triaged 2026-12-05 — `cross-spawn`, `glob`, `minimatch`, `node-forge`, `tar`
+
+`build` failed on Dependabot PR #253 on 2026-12-01. `npm audit` on `main`
+showed the same roots, so the PR did not cause them. All five are fixed and
+nothing new is accepted.
+
+| Advisory | Package | Severity | Resolution |
+| --- | --- | --- | --- |
+| GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f | `cross-spawn` (`<7.1.1`) | critical, high | fixed: lockfile 7.0.6 → 7.1.2 |
+| GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c | `glob` (`<=14.0.5`) | moderate | fixed: `overrides` → `^14.0.7`; lockfile 14.0.3 → 14.0.7 |
+| GHSA-c859-jr93-m5j4, GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75 | `minimatch` (`<=11.0.7`) | high, moderate | fixed: `overrides` → `^11.0.10`; lockfile 11.0.3 → 11.0.10 |
+| GHSA-w73w-hhm4-q25p | `node-forge` (`<=1.4.3`) | low | fixed: lockfile 1.4.3 → 1.4.4 |
+| 20 advisories, e.g. GHSA-7c32-79xj-j3jp, GHSA-mpg7-vg3p-wc3m | `tar` (`<8.0.2`) | high, moderate | fixed: new `overrides` → `^8.0.2`; lockfile 7.5.22 → 8.1.2 |
+
+`tar` has no patched 7.x release, so the fix is a major-version override.
+Its consumers are `@netlify/edge-bundler` (under `@netlify/vite-plugin`,
+used by the dev server) and `@mapbox/node-pre-gyp` (under `@vercel/nft`).
+tar 8 drops four dependencies (`@isaacs/fs-minipass`, `chownr`, `minizlib`,
+`yallist`). `npm run check`, `npm test` and `npm run build` pass, but none
+of them extracts an archive, so they do not prove tar 8 works for those
+consumers. If `netlify dev` breaks, this override is the first suspect.
+The lockfile was resolved with `--before=2026-12-04`, so tar 8.1.3
+(published 2026-12-05) was not taken.
 
 ## Re-triaged 2026-11-16 — `fast-xml-parser`, `node-forge`, `deepmerge`
 
