@@ -4,12 +4,13 @@ Tracking the `npm audit` state and the reasoning behind what is fixed versus
 accepted. Issue #123 asked for the residual risk to be a documented conclusion
 rather than an assumption, so this file records that.
 
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-17
 
 ## Current state
 
 `npm audit` reports **0 vulnerabilities**, and the accepted baseline is
-empty again (`none`). Five roots that appeared by 2026-12-05
+empty again (`none`). Two roots that appeared by 2026-12-15 (`css-what`,
+`semver`) are fixed, not accepted; see "Re-triaged 2026-12-17" below. Five roots that appeared by 2026-12-05
 (`cross-spawn`, `glob`, `minimatch`, `node-forge`, `tar`) are fixed, not
 accepted; see "Re-triaged 2026-12-05" below. Two roots that appeared by 2026-11-16
 (`fast-xml-parser`, `node-forge`) are fixed, not accepted, and `deepmerge`,
@@ -211,6 +212,46 @@ Not in deployed code: after `npm run build`, no file in `dist/` or
 Verified: `scripts/check-audit-baseline.sh` → passed, `npm audit` → 5 low
 (the accepted set), `npm run check` → 0 errors, `npm run build` → succeeds,
 `grep -rlw deepmerge dist .netlify` → no files.
+
+## Re-triaged 2026-12-17 — `css-what`, `semver`
+
+`build` failed on Dependabot PR #258 on 2026-12-14 and, after that PR was
+merged, on `main` on 2026-12-17. The PR did not cause it: the `css-what`
+advisories were published 2026-12-10 and the `semver` advisory 2026-12-15,
+and `npm audit` on the pre-merge lockfile reports the same roots. `main`
+last built green on 2026-12-07, before them. Both are fixed and nothing new
+is accepted.
+
+| Advisory | Package | Severity | Resolution |
+| --- | --- | --- | --- |
+| [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4), [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942), [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff) | `css-what` (`<8.1.0`) | moderate | fixed: new `overrides` `css-what` → `^8.1.0` and `css-select` → `^7.0.0`; lockfile 7.0.0 → 8.1.0 |
+| [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) | `semver` (`7.0.0 - 7.8.5`) | moderate | fixed: lockfile 7.8.5 → 7.8.6 |
+
+The other five entries (`css-select`, `svgo`, `astro`, `@astrojs/mdx`,
+`@astrojs/netlify`) were flagged only for depending on `css-what`:
+
+```text
+astro → svgo → css-select → css-what
+astro → svgo → css-what
+```
+
+**Why two overrides.** `svgo@4.1.0` (the latest) pins `css-what@^7.0.0`
+and `css-select@^6.0.0`, and `css-select@6` pins `css-what@^7`. No 7.x has
+the fix. `css-what@8` only moves the package to ESM; `css-select@7` is ESM,
+needs Node 20.19, drops deprecated exports svgo does not use, and moves its
+own `domutils` family up a major. This is the same change as the open
+upstream PR svg/svgo#2357, which touches only `package.json`, the lockfile
+and its bundler config. Verified: `svgo` `optimize()` with `preset-default`
+plus `removeDeprecatedAttrs` inlines a `<style>` selector match and drops a
+deprecated attribute, so both libraries work. Astro's build does not run
+`svgo` here (no SVG optimizer is configured), so the build alone would not
+prove it.
+
+`semver` was an in-range update (`npm update semver --package-lock-only`).
+
+Verified: `scripts/check-audit-baseline.sh` → passed, `npm audit` → 0
+vulnerabilities, `npm run check` → 0 errors, `npm test` → 35 pass,
+`npm run build` → succeeds, `scripts/verify-build-output.sh` → passed.
 
 ## Re-triaged 2026-12-05 — `cross-spawn`, `glob`, `minimatch`, `node-forge`, `tar`
 
