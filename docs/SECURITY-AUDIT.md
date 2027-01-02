@@ -4,12 +4,14 @@ Tracking the `npm audit` state and the reasoning behind what is fixed versus
 accepted. Issue #123 asked for the residual risk to be a documented conclusion
 rather than an assumption, so this file records that.
 
-Last reviewed: 2026-12-17
+Last reviewed: 2027-01-01
 
 ## Current state
 
 `npm audit` reports **0 vulnerabilities**, and the accepted baseline is
-empty again (`none`). Two roots that appeared by 2026-12-15 (`css-what`,
+empty again (`none`). Three roots that appeared by 2027-01-01 (`glob`,
+`minimatch`, `tar`) are fixed, not accepted; see "Re-triaged 2027-01-01"
+below. Two roots that appeared by 2026-12-15 (`css-what`,
 `semver`) are fixed, not accepted; see "Re-triaged 2026-12-17" below. Five roots that appeared by 2026-12-05
 (`cross-spawn`, `glob`, `minimatch`, `node-forge`, `tar`) are fixed, not
 accepted; see "Re-triaged 2026-12-05" below. Two roots that appeared by 2026-11-16
@@ -212,6 +214,55 @@ Not in deployed code: after `npm run build`, no file in `dist/` or
 Verified: `scripts/check-audit-baseline.sh` → passed, `npm audit` → 5 low
 (the accepted set), `npm run check` → 0 errors, `npm run build` → succeeds,
 `grep -rlw deepmerge dist .netlify` → no files.
+
+## Re-triaged 2027-01-01 — `glob`, `minimatch`, `tar`
+
+`build` is red on open PRs because of advisories that are new since `main`
+last built green. `npm audit` reported 10 entries, each rated moderate: four packages with
+an advisory and six chain entries. All are fixed and nothing new is accepted.
+
+| Advisory | Package | Severity | Resolution |
+| --- | --- | --- | --- |
+| [GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq) (`>=10.4.0 <=15.0.4`), [GHSA-w4g8-mp59-hhc3](https://github.com/advisories/GHSA-w4g8-mp59-hhc3) (`>=9.2.0 <15.0.14`) | `glob` | moderate, low | fixed in 15.0.14: `overrides` → `^15.0.14`; lockfile 14.0.9 → 15.0.18 |
+| [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr) (`>=11.0.0 <11.0.25`), [GHSA-69rp-mmxg-f33g](https://github.com/advisories/GHSA-69rp-mmxg-f33g) (`>=11.0.0 <=11.0.22`), [GHSA-x3pc-7mcg-p4r2](https://github.com/advisories/GHSA-x3pc-7mcg-p4r2) (`>=11.0.8 <11.0.14`) | `minimatch` | moderate | fixed in 11.0.25: lockfile 11.0.12 → 11.0.30 |
+| [GHSA-69rp-mmxg-f33g](https://github.com/advisories/GHSA-69rp-mmxg-f33g) (`>=1.0.1 <=1.1.10`) | `@isaacs/nonrecursive-glob-match` | moderate | fixed in 1.1.11: lockfile 1.1.0 → 1.1.14, pulled by `minimatch` |
+| [GHSA-4fq2-59rh-c7cw](https://github.com/advisories/GHSA-4fq2-59rh-c7cw) (`>=8.0.0 <=8.1.8`), [GHSA-q375-c72j-q2hj](https://github.com/advisories/GHSA-q375-c72j-q2hj) (`<=8.2.0`) | `tar` | moderate, low | fixed in 8.2.1: lockfile 8.1.7 → 8.2.3 |
+
+The chain entries (`@astrojs/netlify`, `@netlify/vite-plugin`,
+`@netlify/dev`, `@netlify/functions-dev`, `@netlify/zip-it-and-ship-it`,
+`@vercel/nft`) cleared with them.
+
+**Why only the `glob` override changed.** No 14.x has the fix: 14.0.9 is the
+last one, and `@vercel/nft@1.11.23` (the latest) still declares
+`glob@^14.0.7`. The `^11.0.10` and `^8.0.2` overrides already allow the
+fixed `minimatch` and `tar`, so those were in-range updates:
+
+```bash
+npm update glob minimatch tar --package-lock-only --before=2026-12-29T00:00:00Z
+```
+
+`--before` keeps out releases less than 3 days old. The rest of the lockfile
+diff is their own dependencies: `brace-expansion` 5.1.4 → 5.1.6,
+`path-scurry` 3.0.3 → 4.1.8, and `minipass` removed.
+
+**What glob 15 changes here.** It needs Node `20 || >=22` (was
+`18 || 20 || >=22`), drops `minipass` and moves to `path-scurry@4`. It keeps
+its CommonJS entry point, which `@vercel/nft` loads with `require("glob")`.
+Two copies of `@vercel/nft` use it: 1.11.22 (declares `^14.0.7`) and 1.3.1
+under `@netlify/zip-it-and-ship-it` (declares `^13.0.0`). On a small fixture
+with dotfiles, a nested `node_modules` and shared libraries, both copies
+returned the same files on 14.0.9 and 15.0.18, for the glob calls they make
+and for a full `nodeFileTrace`. The SSR function's traced `node_modules` is
+also identical before and after.
+
+`tar` 8.2.3 creates, lists and extracts an archive with the options
+`@netlify/edge-bundler` passes. `netlify dev` was not run.
+
+Verified on Node 26 (CI uses 24): `npm audit` → 0 vulnerabilities,
+`scripts/check-audit-baseline.sh` → passed, `npm test` → 35 pass,
+`npm run check` → ok, `npm run build` → succeeds, including "Bundling
+function", `scripts/verify-build-output.sh` → passed. `check` and `build` ran
+in a clean export of this tree, outside the primary checkout.
 
 ## Re-triaged 2026-12-17 — `css-what`, `semver`
 
