@@ -33,7 +33,7 @@
     "ts-api-utils": {
       "typescript": "^5.9.3"
     },
-    "glob": "^14.0.7",
+    "glob": "^15.0.14",
     "minimatch": "^11.0.10",
     "tar": "^8.0.2",
     "css-select": "^7.0.0",
